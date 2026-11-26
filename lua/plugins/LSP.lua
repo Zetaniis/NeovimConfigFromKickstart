@@ -47,8 +47,6 @@ return {
 
 
                 nmap('<leader>rs', vim.lsp.buf.rename, '[r]ename [s]ymbol under cursor')
-                -- TODO
-                -- change the binding maybe
                 nmap('<leader>ca', vim.lsp.buf.code_action, '[c]ode [a]ction', { mode = { "n", "v" } })
 
                 nmap('gd', require('telescope.builtin').lsp_definitions, '[g]oto [d]efinition')

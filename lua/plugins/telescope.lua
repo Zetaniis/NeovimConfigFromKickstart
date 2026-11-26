@@ -69,8 +69,6 @@ return {
 
 
             -- Custom live_grep function to search in git root
-            -- TODO I wonder if you could add an signal/icon showing the end of the search
-            -- this current implementation the prompt doesn't give any indication whether it's grepping or already stopped the search (with zero entries)
             local function live_grep_git_root()
                 local git_root = find_git_root()
                 if git_root then

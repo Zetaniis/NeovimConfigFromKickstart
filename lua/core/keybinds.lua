@@ -34,10 +34,6 @@ vim.keymap.set({ 'n' }, '<Leader>bt', "TODO", { desc = '[t]est [b]uffer (TODO)' 
 vim.keymap.set({ 'n' }, '<Leader>br', "TODO", { desc = '[r]un [b]uffer (TODO)' })
 
 
--- moving line - not using it for now, got used to dd and pp
--- vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv", { desc = 'Move line up [v] only' })
--- vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv", { desc = 'Move line down [v] only' })
-
 -- classic connecting lines,
 vim.keymap.set("n", "J", "J")
 -- connecting lines that makes the cursor stay
@@ -60,11 +56,10 @@ vim.keymap.set("x", "<leader>P", [["_dP]], { desc = '[P]aste over and retain reg
 -- vim.keymap.set("n", "<leader>Y", [["+Y]])
 
 
--- TODO research quickfix and quickfix navigation
--- vim.keymap.set("n", "<C-k>", "<cmd>cnext<CR>zz")
--- vim.keymap.set("n", "<C-j>", "<cmd>cprev<CR>zz")
--- vim.keymap.set("n", "<leader>k", "<cmd>lnext<CR>zz")
--- vim.keymap.set("n", "<leader>j", "<cmd>lprev<CR>zz")
+vim.keymap.set("n", "]q", "<cmd>cnext<CR>zz", { desc = "Next quickfix item" })
+vim.keymap.set("n", "[q", "<cmd>cprev<CR>zz", { desc = "Previous quickfix item" })
+vim.keymap.set("n", "]l", "<cmd>lnext<CR>zz", { desc = "Next location-list item" })
+vim.keymap.set("n", "[l", "<cmd>lprev<CR>zz", { desc = "Previous location-list item" })
 
 -- replacing the word that your cursor is on
 vim.keymap.set("n", "<leader>rc", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]],
@@ -108,7 +103,10 @@ vim.keymap.set({"n",'v'}, "<Leader>td", "<cmd> tabclose<CR>", { desc = "[d]elete
 
 vim.keymap.set({"n",'v'}, "<leader>tw", ":set wrap!<CR>", { desc = '[t]oggle [w]ord wrap' })
 -- vim.keymap.set("n", "<leader>tW", ":echo 'TODO'<CR>", { desc = '[t]oggle ignore trim [w]hitespace in diff (TODO)' })
-vim.keymap.set({"n",'v'}, "<leader>tc", ":echo 'TODO'<CR>", { desc = '[t]oggle find [c]ase insensitive (TODO)' })
+vim.keymap.set({ "n", "v" }, "<leader>tc", function()
+    vim.o.ignorecase = not vim.o.ignorecase
+    vim.notify("Case-insensitive search " .. (vim.o.ignorecase and "enabled" or "disabled"))
+end, { desc = "Toggle case-insensitive search" })
 
 
 

@@ -23,8 +23,34 @@ return {
         config = function()
             -- [[ Configure Telescope ]]
             -- See `:help telescope` and `:help telescope.setup()`
+            local default_buffer_previewer_maker = require('telescope.previewers').buffer_previewer_maker
+
+            local function buffer_previewer_maker(filepath, bufnr, opts)
+                local preview_path = vim.fs.normalize(vim.fn.fnamemodify(filepath, ':p'))
+
+                for _, source_bufnr in ipairs(vim.api.nvim_list_bufs()) do
+                    local source_path = vim.api.nvim_buf_get_name(source_bufnr)
+                    if vim.api.nvim_buf_is_loaded(source_bufnr)
+                        and vim.bo[source_bufnr].modified
+                        and source_path ~= ''
+                        and vim.fs.normalize(vim.fn.fnamemodify(source_path, ':p')) == preview_path
+                    then
+                        vim.api.nvim_buf_set_lines(bufnr, 0, -1, false,
+                            vim.api.nvim_buf_get_lines(source_bufnr, 0, -1, false))
+                        vim.bo[bufnr].filetype = vim.bo[source_bufnr].filetype
+                        if opts and opts.callback then
+                            opts.callback(bufnr)
+                        end
+                        return
+                    end
+                end
+
+                default_buffer_previewer_maker(filepath, bufnr, opts)
+            end
+
             require('telescope').setup {
                 defaults = {
+                    buffer_previewer_maker = buffer_previewer_maker,
                     mappings = {
                         i = {
                             ['<C-u>'] = false,

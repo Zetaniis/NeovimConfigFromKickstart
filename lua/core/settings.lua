@@ -81,3 +81,11 @@ vim.o.confirm = true
 
 -- Autocompletion
 vim.opt.completeopt = {"menu", "menuone", "noinsert"}
+
+
+-- diagnostics
+vim.diagnostic.config({
+  virtual_text = { spacing = 2, source = "if_many" },
+  float = {source = "if_many" },
+  severity_sort = true,
+})

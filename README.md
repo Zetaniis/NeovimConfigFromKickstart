@@ -9,6 +9,7 @@ Using [lazy.nvim](https://github.com/folke/lazy.nvim) as a package manager.
 
 ## Requirements
 Run `:checkhealth` to see what's missing.
+The Treesitter plugin requires Neovim 0.12+, the Tree-sitter CLI (0.26.1+), and a C compiler to install parsers.
 
 ## File structure 
 

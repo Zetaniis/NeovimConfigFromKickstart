@@ -11,12 +11,14 @@ return {
             -- Connector for mason.nvim and nvim-lspconfig
             'williamboman/mason-lspconfig.nvim',
 
-            -- NOTE: `opts = {}` is the same as calling `require('fidget').setup({})`
-            -- for some reason the legacy release was recommended (in kickstart.lue)
-            { 'j-hui/fidget.nvim', tag = 'legacy', opts = {} },
+            { 'j-hui/fidget.nvim', opts = {} },
 
             -- LSP based completion, docs, help
-            { "folke/neodev.nvim", opts = {} },
+            {
+                "folke/lazydev.nvim",
+                ft = "lua",
+                opts = {},
+            },
 
             'nvim-telescope/telescope.nvim',
         },
@@ -24,7 +26,7 @@ return {
             -- [[ Configure LSP ]]
             --  This function gets run when an LSP connects to a particular buffer.
             --  if there is something compiling that is connected to treesitter it's probably beacuse of this function
-            local on_attach = function(_, bufnr)
+            local on_attach = function(client, bufnr)
                 -- NOTE: Remember that lua is a real programming language, and as such it is possible
                 -- to define small helper and utility functions so you don't have to repeat yourself
                 -- many times.
@@ -59,15 +61,7 @@ return {
                 nmap('<leader>sS', require('telescope.builtin').lsp_dynamic_workspace_symbols,
                     '[s]earch workspace [S]ymbols')
 
-                -- See `:help K` for why this keymap
-                -- TODO: this is not ideal. It prios the errors and hides the documentation when there are both. FIX
-                -- nmap('K', function(opts)
-                --         local _, winid = vim.diagnostic.open_float(opts)
-                --         if winid == nil then
-                --             vim.lsp.buf.hover {}
-                --         end
-                --     end,
-                --     'Hover Documentation')
+                nmap('K', vim.lsp.buf.hover, 'Hover Documentation')
                 nmap('<C-k>', vim.lsp.buf.signature_help, 'Signature Documentation')
 
                 -- Lesser used LSP functionality
@@ -109,47 +103,44 @@ return {
             --     def twoSum(self, nums: List[int], target: int) -> List[int]:
             --        require('mason')
 
-            -- mason-lspconfig requires that these setup functions are called in this order
-            -- before setting up the servers.
+            -- Mason installs tools; native Neovim APIs configure and enable servers.
             require('mason').setup()
-            require('mason-lspconfig').setup()
 
-            -- Enable the following language servers
-            --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
-            --
-            --  Add any additional override configuration in the following tables. They will be passed to
-            --  the `settings` field of the server config. You must look up that documentation yourself.
-            --
-            --  If you want to override the default filetypes that your language server will attach to you can
-            --  define the property 'filetypes' to the map in question.
+            -- Enable the following language servers.
             local servers = {
                 -- gopls = {},
                 -- ts_ls = { filetypes = { 'ts', 'js' } },
                 -- typescript_language_server = {},
                 -- html = { filetypes = { 'html', 'twig', 'hbs'} },
-                ['bashls'] = { filetypes = { 'bash', 'sh', 'cmd' }, shell = 'sh' },
+                bashls = { filetypes = { 'bash', 'sh', 'cmd' } },
 
                 lua_ls = {
-                    Lua = {
-                        workspace = { checkThirdParty = false },
-                        telemetry = { enable = false },
+                    settings = {
+                        Lua = {
+                            workspace = { checkThirdParty = false },
+                            telemetry = { enable = false },
+                        },
                     },
                 },
 
-                ['rust_analyzer'] = {
-                    imports = {
-                        granularity = {
-                            group = "module",
+                rust_analyzer = {
+                    settings = {
+                        ["rust-analyzer"] = {
+                            imports = {
+                                granularity = {
+                                    group = "module",
+                                },
+                                prefix = "self",
+                            },
+                            cargo = {
+                                buildScripts = {
+                                    enable = true,
+                                },
+                            },
+                            procMacro = {
+                                enable = true,
+                            },
                         },
-                        prefix = "self",
-                    },
-                    cargo = {
-                        buildScripts = {
-                            enable = true,
-                        },
-                    },
-                    procMacro = {
-                        enable = true
                     },
                 },
 
@@ -181,116 +172,29 @@ return {
 
             }
 
-            -- Setup neovim lua configuration
-            require('neodev').setup()
-            -- require('rustaceanvim').setup()
-
             -- nvim-cmp supports additional completion capabilities, so broadcast that to servers
             local capabilities = vim.lsp.protocol.make_client_capabilities()
             capabilities = require('cmp_nvim_lsp').default_capabilities(capabilities)
 
-            -- Ensure the servers above are installed
+            vim.lsp.config('*', {
+                capabilities = capabilities,
+                on_attach = on_attach,
+            })
+
+            -- Ensure the servers above are installed. Server configuration and enablement
+            -- are handled by Neovim's native LSP API below.
             local mason_lspconfig = require 'mason-lspconfig'
 
             mason_lspconfig.setup {
                 ensure_installed = vim.tbl_keys(servers),
+                automatic_enable = false,
             }
 
-            mason_lspconfig.setup_handlers {
-                function(server_name)
-                    -- TODO update this
-                    require('lspconfig')[server_name].setup {
-                        capabilities = capabilities,
-                        on_attach = on_attach,
-                        settings = servers[server_name],
-                        filetypes = (servers[server_name] or {}).filetypes,
-                    }
-                end,
-            }
+            for server_name, config in pairs(servers) do
+                vim.lsp.config(server_name, config)
+            end
 
-            -- [[ Configure nvim-cmp ]]
-            -- See `:help cmp`
-            local cmp = require 'cmp'
-            local luasnip = require 'luasnip'
-            require('luasnip.loaders.from_vscode').lazy_load()
-            luasnip.config.setup {}
-
-            cmp.setup {
-                snippet = {
-                    expand = function(args)
-                        luasnip.lsp_expand(args.body)
-                    end,
-                },
-                mapping = cmp.mapping.preset.insert {
-                    ['<C-p>'] = cmp.mapping(function(fallback)
-                        if cmp.visible() then
-                            cmp.select_prev_item({ behavior = cmp.SelectBehavior.Select })
-                        else
-                            cmp.complete()
-                        end
-                    end, { 'i', 's' }),
-                    ['<C-d>'] = cmp.mapping.scroll_docs(-4),
-                    ['<C-u>'] = cmp.mapping.scroll_docs(4),
-                    ['<C-n>'] = cmp.mapping(function(fallback)
-                        if cmp.visible() then
-                            cmp.select_next_item({ behavior = cmp.SelectBehavior.Select })
-                        else
-                            cmp.complete()
-                        end
-                    end, { 'i', 's' }),
-                    -- ['<CR>'] = cmp.mapping.confirm {
-                    --     behavior = cmp.ConfirmBehavior.Replace,
-                    --     select = true,
-                    -- },
-                    ['<CR>'] = cmp.mapping.confirm({ select = false }),
-                    ['Esc'] = cmp.mapping.abort(),
-                    -- ['<Tab>'] = cmp.mapping(function(fallback)
-                    --     if cmp.visible() then
-                    --         cmp.select_next_item()
-                    --     elseif luasnip.expand_or_locally_jumpable() then
-                    --         luasnip.expand_or_jump()
-                    --     else
-                    --         fallback()
-                    --     end
-                    -- end, { 'i', 's' }),
-                    -- ['<S-Tab>'] = cmp.mapping(function(fallback)
-                    --     if cmp.visible() then
-                    --         cmp.select_prev_item()
-                    --     elseif luasnip.locally_jumpable(-1) then
-                    --         luasnip.jump(-1)
-                    --     else
-                    --         fallback()
-                    --     end
-                    -- end, { 'i', 's' }),
-
-                },
-                sources = {
-                    { name = 'nvim_lsp' },
-                    { name = 'luasnip' },
-                    { name = 'path' },                                       -- file paths
-                    { name = 'nvim_lsp_signature_help' },                    -- display function signatures with current parameter emphasized
-                    { name = 'nvim_lua',               keyword_length = 2 }, -- complete neovim's Lua runtime API such vim.lsp.*
-                    { name = 'buffer',                 keyword_length = 2 }, -- source current buffer
-                    { name = 'vsnip',                  keyword_length = 2 }, -- nvim-cmp source for vim-vsnip
-                    { name = 'calc' },                                       -- source for math calculation
-                    { name = 'cmdline' }                                     -- command-line commands
-                },
-                completion = {
-                    completeopt = "menu,menuone,noinsert",
-                },
-                window = {
-                    -- documentation = cmp.config.window.bordered({
-                    --     side_padding = 1,
-                    --     winhighlight = "Normal:Pmenu,FloatBorder:Pmenu,CursorLine:PmenuSel",
-                    -- }),
-                    documentation = {
-                        max_width = 0,
-                        max_height = 0,
-                        border = nil,
-                        winhighlight = "Normal:NormalFloat",
-                    }
-                },
-            }
+            vim.lsp.enable(vim.tbl_keys(servers))
         end
     },
 }

@@ -5,7 +5,8 @@ return {
         dependencies = {
             "nvim-lua/plenary.nvim",
             "nvim-treesitter/nvim-treesitter",
-            "nvim-telescope/telescope.nvim"
+            "nvim-telescope/telescope.nvim",
+            "lewis6991/async.nvim",
         },
         lazy = false,
         opts = {},
@@ -35,12 +36,10 @@ return {
                 print_var_statements = {},
                 show_success_message = false,
             })
-            require("telescope").load_extension("refactoring")
-
             vim.keymap.set(
                 { "n", "v", "x" },
                 "<leader>rr",
-                function() require('telescope').extensions.refactoring.refactors() end,
+                ":Refactor ",
                 { desc = "[r]efactor...", noremap = true }
             )
         end
